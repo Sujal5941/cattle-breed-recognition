@@ -292,14 +292,33 @@ def chat(payload: ChatRequest):
     return {"reply": reply}
 
 
-# --- Serve the frontend ---------------------------------------------------
-FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
+# --- Serve the frontend (optional for separate cloud deployment) -----------
 
-if os.path.isdir(FRONTEND_DIR):
-    app.mount("/css", StaticFiles(directory=os.path.join(FRONTEND_DIR, "css")), name="css")
-    app.mount("/js", StaticFiles(directory=os.path.join(FRONTEND_DIR, "js")), name="js")
-    app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIR, "assets")), name="assets")
+FRONTEND_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)),
+    "frontend"
+)
 
-    @app.get("/")
-    def index():
-        return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
+for folder in ("css", "js", "assets"):
+    directory = os.path.join(FRONTEND_DIR, folder)
+
+    if os.path.isdir(directory):
+        app.mount(
+            f"/{folder}",
+            StaticFiles(directory=directory),
+            name=folder
+        )
+
+INDEX_PATH = os.path.join(FRONTEND_DIR, "index.html")
+
+
+@app.get("/")
+def index():
+    if os.path.isfile(INDEX_PATH):
+        return FileResponse(INDEX_PATH)
+
+    return {
+        "message": "CattleVision AI API",
+        "docs": "/docs",
+        "health": "/api/health"
+    }
